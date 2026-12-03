@@ -947,7 +947,8 @@ const adminHtml = `<!DOCTYPE html>
                 <div class="panel-title">💰 Registro e Acompanhamento de Vendas (Saídas)</div>
                 <div style="font-size: 12px; color: var(--gray-600);">Controle de todas as vendas com cálculo automático do lucro real de cada transação.</div>
               </div>
-              <div style="display: flex; gap: 8px;">
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-sm btn-outline" style="color: #0F172A; border-color: #CBD5E1; font-weight: 700;" onclick="syncTikTokOrders()">🎵 Sync TikTok Shop</button>
                 <button class="btn-sm btn-outline" style="color: #DC2626; border-color: #FECACA;" onclick="clearAllVendas()">🗑️ Zerar Vendas</button>
                 <button class="btn-sm btn-success" onclick="openModal('modal-venda')">+ Lançar Nova Venda</button>
               </div>
@@ -1272,30 +1273,75 @@ const adminHtml = `<!DOCTYPE html>
         <!-- TAB 10: CONFIGURAÇÕES -->
         <!-- ========================================================= -->
         <div id="tab-config" class="view-tab">
-          <div class="panel" style="max-width: 600px;">
-            <div class="panel-header">
-              <div class="panel-title">⚙️ Configurações Operacionais</div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; align-items: start;">
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title">⚙️ Configurações Operacionais</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Número de WhatsApp Oficial para Receber Pedidos</label>
+                <input type="text" id="cfg-wa" class="form-input" placeholder="Ex: 5511999999999">
+                <div style="font-size: 11px; color: var(--gray-400); margin-top: 4px;">Código do país (55) + DDD + Telefone sem traços.</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Chave Pix Padrão da PSL Labs</label>
+                <input type="text" id="cfg-pix" class="form-input" placeholder="Ex: financeiro@psllabs.com.br">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Alterar Senha / PIN de Acesso ao Painel</label>
+                <input type="password" id="cfg-new-pin" class="form-input" placeholder="Novo PIN">
+              </div>
+
+              <button class="btn-sm btn-primary" onclick="saveAdminSettings()" style="height: 42px; font-size: 14px; width: 100%;">
+                Salvar Configurações
+              </button>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">Número de WhatsApp Oficial para Receber Pedidos</label>
-              <input type="text" id="cfg-wa" class="form-input" placeholder="Ex: 5511999999999">
-              <div style="font-size: 11px; color: var(--gray-400); margin-top: 4px;">Código do país (55) + DDD + Telefone sem traços.</div>
-            </div>
+            <!-- TikTok Shop Integration Panel -->
+            <div class="panel" style="border-top: 3px solid #0F172A;">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">🎵 Integração TikTok Shop (Tempo Real)</div>
+                  <div style="font-size: 12px; color: var(--gray-600);">Conecte via API Oficial do TikTok Shop Partner Center.</div>
+                </div>
+                <span id="tiktok-status-badge" class="badge" style="background: #F1F5F9; color: #64748B;">⚪ Não Conectado</span>
+              </div>
 
-            <div class="form-group">
-              <label class="form-label">Chave Pix Padrão da PSL Labs</label>
-              <input type="text" id="cfg-pix" class="form-input" placeholder="Ex: financeiro@psllabs.com.br">
-            </div>
+              <div class="form-group">
+                <label class="form-label">App Key (TikTok Partner Center)</label>
+                <input type="text" id="tt-app-key" class="form-input" placeholder="Ex: 6d9f2a1b...">
+              </div>
 
-            <div class="form-group">
-              <label class="form-label">Alterar Senha / PIN de Acesso ao Painel</label>
-              <input type="password" id="cfg-new-pin" class="form-input" placeholder="Novo PIN">
-            </div>
+              <div class="form-group">
+                <label class="form-label">App Secret</label>
+                <input type="password" id="tt-app-secret" class="form-input" placeholder="Deixe vazio para manter o atual">
+              </div>
 
-            <button class="btn-sm btn-primary" onclick="saveAdminSettings()" style="height: 42px; font-size: 14px; width: 100%;">
-              Salvar Configurações
-            </button>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-group">
+                  <label class="form-label">Service ID (opcional)</label>
+                  <input type="text" id="tt-service-id" class="form-input" placeholder="Para apps de serviço">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Taxa / Comissão TikTok (%)</label>
+                  <input type="number" step="0.1" id="tt-fee-percent" class="form-input" value="6.0">
+                </div>
+              </div>
+
+              <div style="background: #F8FAFC; border: 1px solid var(--gray-200); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: 11px; color: #475569;">
+                <div><strong>Redirect URL (OAuth) e Webhook URL:</strong></div>
+                <code style="display: block; margin-top: 4px; color: #0F172A; word-break: break-all;">https://pslabs-beryl.vercel.app/api/tiktok</code>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <button class="btn-sm btn-primary" onclick="saveTikTokConfig()" style="height: 38px;">💾 Salvar Chaves</button>
+                <button class="btn-sm btn-outline" onclick="connectTikTokShop()" style="height: 38px; border-color: #0F172A; color: #0F172A; font-weight: 700;">🔗 Autorizar Loja</button>
+              </div>
+              <button class="btn-sm btn-success" onclick="syncTikTokOrders()" style="width: 100%; height: 38px;">🔄 Sincronizar Pedidos TikTok Agora</button>
+            </div>
           </div>
         </div>
 
@@ -3995,6 +4041,106 @@ const adminHtml = `<!DOCTYPE html>
       showToast("Configurações salvas!");
     }
 
+    async function loadTikTokStatus() {
+      const badge = document.getElementById('tiktok-status-badge');
+      try {
+        const res = await fetch('/api/tiktok');
+        const data = await res.json();
+        if (!data || !data.ok) return;
+
+        if (document.getElementById('tt-app-key')) document.getElementById('tt-app-key').value = data.app_key || '';
+        if (document.getElementById('tt-service-id')) document.getElementById('tt-service-id').value = data.service_id || '';
+        if (document.getElementById('tt-fee-percent')) document.getElementById('tt-fee-percent').value = data.fee_percent ?? 6.0;
+
+        if (badge) {
+          if (data.connected) {
+            badge.innerText = '🟢 Conectado: ' + (data.shop_name || 'TikTok Shop');
+            badge.style.background = '#ECFDF5';
+            badge.style.color = '#059669';
+          } else if (data.configured) {
+            badge.innerText = '🟡 Chaves Salvas (Autorizar)';
+            badge.style.background = '#FEF3C7';
+            badge.style.color = '#D97706';
+          } else {
+            badge.innerText = '⚪ Não Conectado';
+            badge.style.background = '#F1F5F9';
+            badge.style.color = '#64748B';
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function saveTikTokConfig() {
+      const appKey = document.getElementById('tt-app-key').value.trim();
+      const appSecret = document.getElementById('tt-app-secret').value.trim();
+      const serviceId = document.getElementById('tt-service-id').value.trim();
+      const feePercent = parseFloat(document.getElementById('tt-fee-percent').value) || 6.0;
+
+      if (!appKey) {
+        alert('Informe o App Key do TikTok Shop Partner Center.');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/tiktok', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'save_config',
+            payload: { app_key: appKey, app_secret: appSecret, service_id: serviceId, fee_percent: feePercent }
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast('Credenciais TikTok Shop salvas!');
+          loadTikTokStatus();
+        } else {
+          alert('Erro ao salvar: ' + (data.error || 'Falha'));
+        }
+      } catch (e) {
+        alert('Erro de conexão ao salvar credenciais.');
+      }
+    }
+
+    async function connectTikTokShop() {
+      try {
+        const res = await fetch('/api/tiktok', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'get_auth_url' })
+        });
+        const data = await res.json();
+        if (data.ok && data.url) {
+          window.open(data.url, '_blank');
+        } else {
+          alert(data.error || 'Salve o App Key e App Secret antes de autorizar.');
+        }
+      } catch (e) {
+        alert('Erro ao gerar link de autorização TikTok Shop.');
+      }
+    }
+
+    async function syncTikTokOrders() {
+      showToast('Sincronizando pedidos do TikTok Shop...');
+      try {
+        const res = await fetch('/api/tiktok', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'sync_orders' })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showToast('TikTok Shop: ' + (data.imported || 0) + ' pedido(s) sincronizado(s)!');
+          await syncFromDatabase(false);
+          loadTikTokStatus();
+        } else {
+          alert('TikTok Shop: ' + (data.error || 'Conecte sua loja em Configurações primeiro.'));
+        }
+      } catch (e) {
+        alert('Erro ao sincronizar com TikTok Shop.');
+      }
+    }
+
     function initializeApp() {
       renderDRE();
       renderComprasTable();
@@ -4002,6 +4148,10 @@ const adminHtml = `<!DOCTYPE html>
       renderPerdasTable();
       renderBalancoTable();
       renderStockTable();
+      loadTikTokStatus();
+      if (window.location.search.includes('tiktok=connected')) {
+        showToast('Loja TikTok Shop conectada com sucesso!');
+      }
       renderPricesTable();
       renderOrdersTable();
 
